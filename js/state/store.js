@@ -16,6 +16,7 @@ export function createStore({ storage, now = () => new Date().toISOString(), onS
   const listeners = new Set();
 
   function commit(patch, { persist = false } = {}) {
+    // Replace state immutably, optionally save it, then notify every part of the UI.
     state = { ...state, ...patch };
     let saved = { ok: true };
     if (persist) {
@@ -27,8 +28,10 @@ export function createStore({ storage, now = () => new Date().toISOString(), onS
   }
 
   return {
+    /** Returns the current state snapshot for components that need to read it. */
     getState: () => state,
 
+    /** Registers a listener and returns a function that unsubscribes it. */
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -43,6 +46,7 @@ export function createStore({ storage, now = () => new Date().toISOString(), onS
 
     /** Validates and creates (no id) or updates (id) an application. */
     saveApplication(values, id = null) {
+      // Validate before changing state so bad input never becomes a saved record.
       const errors = validateValues(values, { requireCompany: true });
       if (Object.keys(errors).length) return { ok: false, errors };
 
@@ -70,6 +74,7 @@ export function createStore({ storage, now = () => new Date().toISOString(), onS
       return { ok: true, persisted: saved.ok };
     },
 
+    /** Deletes one application and persists the new list. */
     remove(id) {
       commit({ applications: state.applications.filter((a) => a.id !== id) }, { persist: true });
     },
@@ -79,6 +84,7 @@ export function createStore({ storage, now = () => new Date().toISOString(), onS
      */
     applyImport(fresh, conflicts, choices) {
       const t = now();
+      // Maps let multiple imported rows update the same company without losing earlier changes.
       const updates = new Map();
       const imported = new Map(fresh.map((app) => [app.id, app]));
       const separate = [];
@@ -122,10 +128,12 @@ export function createStore({ storage, now = () => new Date().toISOString(), onS
       };
     },
 
+    /** Updates one filter value without changing the saved application records. */
     setFilter(field, mode) {
       commit({ filters: { ...state.filters, [field]: mode } });
     },
 
+    /** Restores all filters to their default values. */
     resetFilters() {
       commit({ filters: createFilters() });
     },

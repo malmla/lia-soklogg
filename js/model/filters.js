@@ -7,13 +7,16 @@ export const EMPTY_FILTER_VALUE = "[tom]";
 export const EXCLUDE_REJECTED_FILTER_VALUE = "exclude-rejected";
 export const STATUS_FILTER_VALUES = [EMPTY_FILTER_VALUE, ...STATUSES];
 
+/** Creates the default state: every status is selected and other filters are empty. */
 export const createFilters = () => ({
   ...Object.fromEntries(FILTER_FIELDS.map((f) => [f, ""])),
   status: [...STATUS_FILTER_VALUES],
 });
 
+/** Checks whether the status control is still set to its default "show all" selection. */
 const allStatusesSelected = (statuses) => STATUS_FILTER_VALUES.every((value) => statuses.includes(value));
 
+/** Reports whether any filter differs from the default state. */
 export const isFiltering = (filters) =>
   !allStatusesSelected(filters.status) ||
   FILTER_FIELDS.some((field) => field !== "status" && Boolean(filters[field]));
@@ -24,6 +27,7 @@ export const isFiltering = (filters) =>
  * supports date ranges and empty.
  */
 export function matchesFilters(app, filters, today = todayIso()) {
+  // Returning false as soon as one condition fails combines these filters with AND.
   for (const field of FILTER_FIELDS) {
     const mode = filters[field];
     if (field === "status") {

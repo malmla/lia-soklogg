@@ -7,6 +7,7 @@ import { createCard, cardSignature } from "./applicationCard.js";
 export function createApplicationList(root, { emptyEl, onEdit, onDelete }) {
   const cards = new Map(); // id -> { el, signature }
 
+  // One listener on the list handles clicks from all current and future card buttons.
   root.addEventListener("click", (e) => {
     const button = e.target.closest("button[data-action]");
     const item = button?.closest(".item");
@@ -24,12 +25,14 @@ export function createApplicationList(root, { emptyEl, onEdit, onDelete }) {
     card?.querySelector(`[data-action="${action}"]`)?.focus({ preventScroll: true });
   }
 
+  /** Reconciles the displayed cards with the latest filtered and sorted application list. */
   function update(visible, { total, filtering }) {
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const activeItemId = active?.closest(".item")?.dataset.id;
     const activeAction = active?.dataset.action;
 
     const wanted = new Set(visible.map((v) => v.app.id));
+    // Remove cards that no longer belong in the filtered result.
     for (const [id, entry] of cards) {
       if (!wanted.has(id)) {
         entry.el.remove();
@@ -40,6 +43,7 @@ export function createApplicationList(root, { emptyEl, onEdit, onDelete }) {
     const ordered = visible.map((item) => {
       const signature = cardSignature(item);
       const entry = cards.get(item.app.id);
+      // Reuse an unchanged card, and only rebuild one whose displayed data changed.
       if (entry?.signature === signature) return entry.el;
       const el = createCard(item);
       entry?.el.replaceWith(el);
@@ -47,7 +51,8 @@ export function createApplicationList(root, { emptyEl, onEdit, onDelete }) {
       return el;
     });
 
-    // Only touch the DOM where the order actually differs
+    // Move existing elements into place instead of replacing the entire list each time.
+    // This helps preserve browser state and keeps updates efficient.
     let cursor = root.firstElementChild;
     for (const el of ordered) {
       if (el === cursor) cursor = cursor.nextElementSibling;

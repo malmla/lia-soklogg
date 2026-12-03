@@ -26,6 +26,7 @@ const EXPORT_REMINDER_KEY = "lia-export-reminder";
 const EXPORT_FILENAME_KEY = "lia-export-filename";
 const REPOSITORY_API_URL = "https://api.github.com/repos/malmla/lia-soklogg";
 
+/** Fetches and displays the repository's most recent push time. */
 async function updateVersionTracker(element) {
   try {
     const response = await fetch(REPOSITORY_API_URL, {
@@ -54,6 +55,7 @@ async function updateVersionTracker(element) {
   }
 }
 
+/** Creates the app's components, connects their callbacks, and starts the first render. */
 export function startApp() {
   updateVersionTracker(must("version-tracker"));
   const status = createStatus(must("app-status"));
@@ -70,6 +72,7 @@ export function startApp() {
       ),
   });
 
+  // Analytics consent owns loading GTM and only sends the limited events below after opt-in.
   const analytics = createAnalyticsConsent(
     must("analytics-toggle"),
     must("analytics-consent-dialog"),
@@ -106,6 +109,7 @@ export function startApp() {
       const before = id && store.getState().applications.find((a) => a.id === id);
       const result = store.saveApplication(values, id);
       if (result.ok) {
+        // Send event names and field names only; never send the values typed into the form.
         analytics.trackFeature(id ? "application_edit" : "application_add");
         // Adding counts filled fields (the date defaults to today, so it is skipped); editing counts changed ones
         const used = FIELDS.filter((name) => {
@@ -154,11 +158,13 @@ export function startApp() {
   const sortDirection = must("sort-direction");
   const listElement = must("list");
 
+  /** Recomputes the visible list and refreshes every view from the latest store state. */
   function render({ applications, filters }) {
     const total = applications.length;
     const filtering = isFiltering(filters);
     const today = todayIso();
 
+    // Keep sorting, filtering, and display updates in one render pass after state changes.
     const visible = sortApplications(applications, sortField.value, sortDirection.value)
       .filter((app) => matchesFilters(app, filters, today))
       .map((app) => ({ app, today }));
@@ -180,6 +186,7 @@ export function startApp() {
 
   store.subscribe(render);
 
+  // Loading can reveal damaged or unavailable storage; show the matching message without crashing.
   const problem = store.load();
   if (problem === "corrupt") {
     status.show(
@@ -229,6 +236,7 @@ export function startApp() {
     console.error(error);
     status.show(["Det importerade filnamnet kunde inte läsas från webbläsaren."], "error");
   }
+  /** Remembers the source filename so a later Excel export can suggest it. */
   function rememberImportedFilename(filename) {
     importedFilename = filename;
     try {
@@ -269,15 +277,18 @@ export function startApp() {
     ],
   };
 
+  /** Disables a button while an asynchronous file operation is running. */
   const busy = (button, on) => {
     button.disabled = on;
     button.setAttribute("aria-busy", String(on));
   };
 
+  /** Reads a workbook, asks about conflicts, then applies the chosen import changes. */
   async function importFile(file) {
     busy(importButton, true);
     try {
       const imported = await importWorkbook(file);
+      // Import tracking records the feature use, not the contents of the spreadsheet.
       analytics.trackFeature("import");
       const { fresh, conflicts, unchanged } = planImport(
         store.getState().applications,
@@ -397,6 +408,7 @@ export function startApp() {
       const workbook = await exportWorkbook(applications);
       if (fileHandle) await writeBlobToFile(fileHandle, workbook);
       else downloadBlob(workbook, filename);
+      // Track only a successful export, after the file has actually been prepared.
       analytics.trackFeature("export");
       status.clear();
     } catch (error) {

@@ -63,8 +63,10 @@ export class ExcelError extends Error {
 
 let excelJs = null;
 
+/** Loads ExcelJS on demand and reuses the same in-progress download for later calls. */
 function loadExcelJs() {
   if (globalThis.ExcelJS) return Promise.resolve(globalThis.ExcelJS);
+  // Cache the in-progress download so multiple import/export clicks share one library load.
   excelJs ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = EXCELJS_URL;
@@ -78,6 +80,7 @@ function loadExcelJs() {
   return excelJs;
 }
 
+/** Converts a JavaScript Date to the app's YYYY-MM-DD date format. */
 const isoDate = (date) => date.toISOString().slice(0, 10);
 
 /** Reads a cell value as plain text, unwrapping formulas, rich text and hyperlinks. */
@@ -94,6 +97,7 @@ function cellText(value) {
   return String(value).trim();
 }
 
+/** Maps rows from the alternate bransch-tracker worksheet into app records. */
 function importBranschSheet(sheet, now) {
   const headerRow = sheet.getRow(1);
   const columnIndex = {};
@@ -150,6 +154,7 @@ function importBranschSheet(sheet, now) {
 
 /** Parses a LIA söklogg or bransch-tracker export into application records. */
 export async function importWorkbook(file, now = new Date().toISOString(), { ExcelJS } = {}) {
+  // Check size before reading the file into memory or loading the spreadsheet library.
   if (file.size > MAX_FILE_BYTES) throw new ExcelError("Filen är för stor (max 5 MB).");
   ExcelJS ??= await loadExcelJs();
 
@@ -185,6 +190,7 @@ export async function importWorkbook(file, now = new Date().toISOString(), { Exc
 
   const imported = [];
   const errors = [];
+  // Excel rows are converted to the app's field names before validation and storage.
   for (let line = 2; line <= sheet.rowCount; line++) {
     const row = sheet.getRow(line);
     const values = {};
@@ -216,6 +222,7 @@ export async function importWorkbook(file, now = new Date().toISOString(), { Exc
   return imported;
 }
 
+/** Fetches the workbook template that exports use to preserve its sheets and formatting. */
 async function loadTemplate() {
   try {
     const response = await fetch(TEMPLATE_URL);
@@ -245,6 +252,7 @@ export async function exportWorkbook(applications, { ExcelJS, templateData } = {
   }
 
   const rows = sortApplications(applications, "date", "asc").map(cleanValues);
+  // Preserve the workbook template, then write each app record into the matching spreadsheet row.
   const lastRow = Math.max(TEMPLATE_ROWS, rows.length + 1);
 
   rows.forEach((values, i) => {
@@ -262,6 +270,7 @@ export async function exportWorkbook(applications, { ExcelJS, templateData } = {
   });
 
   const statusColumn = sheet.getColumn(column.status).letter;
+  /** Creates the ExcelJS configuration for a cell's dropdown list. */
   const listValidation = (range) => ({ type: "list", allowBlank: true, formulae: [range] });
   for (let r = 2; r <= lastRow; r++) {
     sheet.getCell(`${statusColumn}${r}`).dataValidation = listValidation("Listor!$A$1:$A$6");
@@ -271,8 +280,10 @@ export async function exportWorkbook(applications, { ExcelJS, templateData } = {
   }
 
   const summary = book.getWorksheet("Min status");
+  /** Looks up the Excel column letter for one application field. */
   const col = (field) => sheet.getColumn(column[field]).letter;
   if (summary) {
+    // Excel formulas recalculate summary totals when the exported file is opened.
     summary.getCell("B3").value = { formula: `COUNTA(${SHEET_NAME}!${col("company")}2:${col("company")}${lastRow})` };
     summary.getCell("B4").value = { formula: `COUNTIF(${SHEET_NAME}!${col("interview")}2:${col("interview")}${lastRow},"Ja")` };
     summary.getCell("B5").value = { formula: `COUNTIF(${SHEET_NAME}!${col("offered")}2:${col("offered")}${lastRow},"Ja")` };

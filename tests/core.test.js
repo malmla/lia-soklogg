@@ -14,6 +14,7 @@ import { exportWorkbook, ExcelError, importWorkbook } from "../js/services/excel
 import { createStorage } from "../js/services/storage.js";
 import { createStore } from "../js/state/store.js";
 
+/** Provides a Map-backed stand-in for browser storage in tests. */
 function memoryBackend(seed = {}) {
   const data = new Map(Object.entries(seed));
   return {
@@ -23,6 +24,7 @@ function memoryBackend(seed = {}) {
   };
 }
 
+/** Builds a store with predictable timestamps so assertions stay repeatable. */
 function createTestStore() {
   let tick = 0;
   const storage = createStorage("test", memoryBackend());
@@ -459,11 +461,13 @@ test("store supports at least 250 records", () => {
   assert.equal(store.getState().applications.length, 250);
 });
 
+/** Reads the real workbook template for import/export integration tests. */
 const templateData = async () => {
   const buffer = await readFile(new URL("../assets/lia-soklogg-mall.xlsx", import.meta.url));
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 };
 
+/** Adapts a Blob to the small File-like interface used by workbook import. */
 async function asFile(blob) {
   return { size: blob.size, arrayBuffer: () => blob.arrayBuffer() };
 }

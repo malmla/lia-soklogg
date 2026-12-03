@@ -1,4 +1,5 @@
 /** Deadlines from the "Instruktioner" sheet of the LIA söklogg template. */
+// Kept as data so dashboard logic can sort and display milestones without hard-coding each one.
 export const MILESTONES = [
   { date: "2026-03-17", name: "LIA-avtal klart" },
   { date: "2026-12-31", name: "Minst 10 företag kontaktade" },

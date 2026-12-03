@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>LIA-söklogg</title>
+    <!-- Apply a saved theme before styles load, avoiding a flash in the wrong color scheme. -->
     <script>
       (() => {
         try {
@@ -17,6 +18,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- Keyboard users can skip repeated controls and jump straight to the main content. -->
     <a class="skip-link" href="#main">Hoppa till innehållet</a>
 
     <header class="app-header">
@@ -56,6 +58,7 @@
     </header>
 
     <main id="main">
+      <!-- Labels, names, and error targets connect each input to form logic and accessible feedback. -->
       <section class="card" aria-labelledby="form-title">
         <h2 id="form-title">Nytt företag</h2>
         <form id="application-form" novalidate>
@@ -341,6 +344,7 @@
       </section>
 
       <section aria-labelledby="overview-title" id="dashboard">
+        <!-- data-stat/data-goal attributes are hooks for JavaScript to update these dashboard values. -->
         <h2 id="overview-title" class="sr-only">Översikt</h2>
         <dl class="dashboard">
           <div class="stat" data-goal="companies">
@@ -403,6 +407,7 @@
             <span id="filter-info" class="filter-info" aria-live="polite"></span>
           </summary>
           <div class="filter-panel-content">
+            <!-- data-filter names the value handled by the JavaScript filter component. -->
             <div class="filters" id="filters" role="group" aria-label="Filter">
               <div class="field">
                 <label for="filter-company">Företagsnamn</label>
@@ -527,6 +532,7 @@
       class="dialog"
       aria-labelledby="analytics-consent-title"
     >
+      <!-- Consent is requested before GTM loads; the choice is optional and can be changed later. -->
       <h2 id="analytics-consent-title" tabindex="-1">
         Får jag använda din data för att lära mig GTM och GA4?
       </h2>

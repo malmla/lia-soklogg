@@ -19,6 +19,7 @@ const FIELD_LABELS = {
   notes: "Notes",
 };
 
+/** Formats the existing application's non-empty fields for the import comparison UI. */
 function describe(app) {
   const parts = Object.entries(FIELD_LABELS)
     .filter(([field]) => app[field] !== "" && app[field] !== null && app[field] !== undefined)
@@ -35,11 +36,14 @@ export function createConflictDialog(dialog) {
   let resolve = null;
   let reservedNames = [];
 
+  /** Resolves the active dialog request and clears its resolver so it cannot run twice. */
   const finish = (value) => {
+    // Resolve the pending Promise once, then clear it so a later dialog is independent.
     const pending = resolve;
     resolve = null;
     pending?.(value);
   };
+  /** Selects the update choice for every conflict in the dialog. */
   const setAllToUpdate = () =>
     list.querySelectorAll('input[value="update"]').forEach((radio) => {
       radio.checked = true;
@@ -53,6 +57,7 @@ export function createConflictDialog(dialog) {
     const usedNames = new Set(reservedNames.map(normalizeName).filter(Boolean));
     let invalid = false;
 
+    // Validate every conflict choice and prevent duplicate company names in the final import.
     [...list.querySelectorAll("fieldset")].forEach((fieldset, i) => {
       const selected = fieldset.querySelector(`input[name="conflict-${i}"]:checked`);
       const error = fieldset.querySelector("[data-conflict-error]");
@@ -89,6 +94,7 @@ export function createConflictDialog(dialog) {
   dialog.addEventListener("close", () => finish(null));
 
   return {
+    /** Opens the dialog and resolves with the user's choices, or null if they cancel. */
     ask(conflicts, namesInUse = []) {
       reservedNames = namesInUse;
       list.replaceChildren(
@@ -151,6 +157,7 @@ export function createConflictDialog(dialog) {
         }),
       );
       return new Promise((res) => {
+        // The caller awaits this Promise until the user confirms or closes the dialog.
         resolve = res;
         dialog.showModal();
         list.querySelector("input")?.focus();

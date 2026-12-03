@@ -6,6 +6,7 @@
  */
 export function h(tag, props = {}, ...children) {
   const node = document.createElement(tag);
+  // Map the helper's convenient props to standard DOM properties, datasets, and attributes.
   for (const [key, value] of Object.entries(props)) {
     if (value === null || value === undefined || value === false) continue;
     if (key === "class") node.className = value;
@@ -26,5 +27,6 @@ export function must(id, root = document) {
 }
 
 export function prefersReducedMotion() {
+  // Respect the accessibility preference that asks interfaces to minimize animation.
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

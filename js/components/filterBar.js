@@ -10,6 +10,7 @@ export function createFilterBar(
   const statuses = [...root.querySelectorAll('input[name="filter-status"]')];
   const presets = [...root.querySelectorAll("[data-status-preset]")];
 
+  // Listen to controls once, then pass changes back to the app through small callbacks.
   for (const select of selects) {
     select.addEventListener("change", () => {
       onChange(select.dataset.filter, select.value);
@@ -17,6 +18,7 @@ export function createFilterBar(
     });
   }
   for (const input of inputs) {
+    // Search as the user types, but record analytics only when the input is committed.
     input.addEventListener("input", () => onChange(input.dataset.filter, input.value));
     input.addEventListener("change", () => onUse(input.dataset.filter));
   }
@@ -37,7 +39,9 @@ export function createFilterBar(
   resetButton.addEventListener("click", onReset);
 
   return {
+    /** Mirrors the app's filter state into the controls and result-count message. */
     update({ filters, filtering, shown, total }) {
+      // Reflect the app's current state back into controls after any render or reset.
       for (const select of selects) select.value = filters[select.dataset.filter] ?? "";
       for (const input of inputs) {
         const value = filters[input.dataset.filter] ?? "";

@@ -1,6 +1,8 @@
 /** Generates a RFC 4122 v4 UUID, with a fallback for non-secure contexts. */
 export function newId() {
+  // Prefer the browser's built-in UUID generator when the page is in a secure context.
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // Otherwise set the UUID version and variant bits on cryptographically random bytes.
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
